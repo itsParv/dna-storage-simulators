@@ -16,7 +16,9 @@ A secure DNA-based cold storage vault simulation.
   - Real-time brute force simulation and visual security alerts.
   - Immersive cyber-biological theme and styling.
 
-![Bio-Cryptography DNA Vault](./screenshots/vault.png)
+<img width="1032" height="871" alt="image" src="https://github.com/user-attachments/assets/1a13f2e1-439c-41c7-b1d2-d2fde397a237" />
+<img width="1035" height="869" alt="image" src="https://github.com/user-attachments/assets/c7001c7e-c30b-42d9-9796-ac64bdb58551" />
+
 
 ### 2. 🛩️ DNA Storage Flight Simulator
 Located at:
@@ -30,8 +32,10 @@ A real-time simulator for DNA data storage pipeline constraints and sequencing.
   - Simulated Nanopore sequencer flow cell monitoring and pore voltage display.
   - Interactive charts displaying sequence signals and read errors.
 
-![DNA Storage Flight Simulator](./screenshots/simulator.png)
-![Flatline Issue Debugger](./screenshots/flatline_simulator.png)
+<img width="1016" height="826" alt="image" src="https://github.com/user-attachments/assets/e3acd32c-6f0f-481b-8bff-15a96f61baca" />
+
+<img width="1029" height="829" alt="image" src="https://github.com/user-attachments/assets/7cf15d07-513e-4f7a-971d-2e8972c01f19" />
+
 
 ---
 
