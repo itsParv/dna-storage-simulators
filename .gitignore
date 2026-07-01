@@ -1,0 +1,9 @@
+# Ignore python files and caches
+*.py
+__pycache__/
+**/*.py
+**/__pycache__/
+
+# OS files
+.DS_Store
+Thumbs.db

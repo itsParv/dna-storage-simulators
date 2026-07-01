@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🧬 DNA Storage Flight Simulator</title>
+  <meta name="description"
+    content="A real-time simulator for DNA data storage encoding, constraint solving, and Nanopore sequencing.">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Outfit:wght@300;400;600;800&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: #0b0f19;
+    }
+
+    .font-mono-hacker {
+      font-family: 'Fira Code', monospace;
+    }
+
+    /* Glow effects */
+    .glow-cyan {
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.15);
+    }
+
+    .glow-cyan-hover:hover {
+      box-shadow: 0 0 25px rgba(6, 182, 212, 0.3);
+    }
+
+    .text-glow-cyan {
+      text-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+    }
+
+    .text-glow-green {
+      text-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+    }
+
+    .text-glow-red {
+      text-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #111827;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #374151;
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #4b5563;
+    }
+  </style>
+</head>
+
+<body class="text-slate-100 min-h-screen flex flex-col selection:bg-cyan-500 selection:text-slate-900">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/50 backdrop-blur-md px-6 py-4 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-cyan-500/10 p-2.5 rounded-xl border border-cyan-500/30 glow-cyan">
+          <svg class="w-8 h-8 text-cyan-400 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z">
+            </path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-white flex items-center gap-2">
+            DNA Storage <span class="text-cyan-400 text-glow-cyan">Flight Simulator</span>
+          </h1>
+          <p class="text-xs text-slate-400 font-mono-hacker">STATUS: SEQUENCER_FLOWCELL_ONLINE // FC-0922</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4 text-xs font-mono-hacker">
+        <div class="flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+          <span class="w-2.5 h-2.5 rounded-full bg-green-500 animate-ping"></span>
+          <span class="text-slate-300">CORE STABLE</span>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
+          <span class="text-slate-400">PORE VOLTAGE:</span>
+          <span class="text-cyan-400 font-bold">180 mV</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tab Buttons Container -->
+  <div class="max-w-7xl w-full mx-auto px-4 md:px-6 pt-6 flex gap-4">
+    <button id="btn-tab-encoder" onclick="switchTab('encoder')"
+      class="px-5 py-2.5 rounded-xl font-mono-hacker text-xs font-bold tracking-wider transition border bg-cyan-950/40 text-cyan-400 border-cyan-800/60 glow-cyan">
+      🧬 ENCODER SIMULATOR
+    </button>
+    <button id="btn-tab-decoder" onclick="switchTab('decoder')"
+      class="px-5 py-2.5 rounded-xl font-mono-hacker text-xs font-bold tracking-wider transition border border-slate-800 bg-slate-900/40 text-slate-400 hover:text-slate-200">
+      🔍 DECODER TERMINAL
+    </button>
+  </div>
+
+  <!-- Main Container -->
+  <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- ENCODER VIEW CONTAINER -->
+    <div id="encoder-view" class="lg:col-span-3 grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Left Column: Input and Process Controls -->
+      <div class="lg:col-span-1 flex flex-col gap-6">
+
+        <!-- Input Panel -->
+        <section
+          class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 backdrop-blur-md flex flex-col gap-4 glow-cyan-hover transition-all duration-300">
+          <div class="flex justify-between items-center">
+            <h2
+              class="text-sm font-semibold tracking-wider text-slate-400 uppercase font-mono-hacker flex items-center gap-2">
+              <span class="w-1.5 h-3 bg-cyan-500 inline-block"></span>
+              Input Terminal
+            </h2>
+            <span class="text-xs text-slate-500 font-mono-hacker" id="char-count">0 chars</span>
+          </div>
+
+          <div class="relative">
+            <textarea id="text-input" rows="6" placeholder="Type standard text here to encode into synthetic DNA..."
+              class="w-full bg-slate-950/80 border border-slate-800 focus:border-cyan-500/60 focus:ring-1 focus:ring-cyan-500/30 rounded-xl p-4 text-slate-200 placeholder-slate-600 focus:outline-none transition-all resize-none font-mono-hacker text-sm leading-relaxed"></textarea>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="loadSample('Hello World')"
+              class="px-3 py-1.5 text-xs font-mono-hacker bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition">Sample:
+              Hello</button>
+            <button type="button" onclick="loadSample('AAAAA')"
+              class="px-3 py-1.5 text-xs font-mono-hacker bg-red-950/40 hover:bg-red-900/40 text-red-300 rounded-lg border border-red-900/40 transition">Sample:
+              Homopolymer (AAAAA)</button>
+            <button type="button" onclick="loadSample('A')"
+              class="px-3 py-1.5 text-xs font-mono-hacker bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition">Sample:
+              'A'</button>
+          </div>
+        </section>
+
+        <!-- Physics Constraint Card -->
+        <section class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 backdrop-blur-md flex flex-col gap-4">
+          <h2
+            class="text-sm font-semibold tracking-wider text-slate-400 uppercase font-mono-hacker flex items-center gap-2">
+            <span class="w-1.5 h-3 bg-amber-500 inline-block"></span>
+            Physical Constraints
+          </h2>
+
+          <div class="text-xs text-slate-400 space-y-3 leading-relaxed">
+            <p>
+              In molecular storage, long repetitions of a single base (e.g., <span
+                class="text-red-400 font-mono-hacker font-bold">AAAA</span>) cause the sequencing sensor to flatline.
+              Without changes in voltage levels, the machine loses its position count, leading to insertions or
+              deletions.
+            </p>
+            <div
+              class="bg-amber-950/20 border border-amber-950/40 rounded-xl p-3 text-amber-300 font-mono-hacker space-y-1">
+              <span class="font-bold text-amber-400">THE SALTING RULE:</span>
+              <p class="text-[11px]">If 4+ identical bases appear in a row, inject a "Bump" base to force current
+                changes:
+              </p>
+              <ul class="list-disc pl-4 mt-1 space-y-0.5 text-[11px]">
+                <li>A/C run &rarr; Inject <span class="text-green-400 font-bold">G</span></li>
+                <li>G/T run &rarr; Inject <span class="text-green-400 font-bold">A</span></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Encoding Pipelines & Nanopore Graph -->
+      <div class="lg:col-span-2 flex flex-col gap-6">
+
+        <!-- Pipelines Output Ribbons -->
+        <section class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 backdrop-blur-md flex flex-col gap-5">
+          <h2
+            class="text-sm font-semibold tracking-wider text-slate-400 uppercase font-mono-hacker flex items-center gap-2">
+            <span class="w-1.5 h-3 bg-indigo-500 inline-block"></span>
+            Encoding Pipeline Readouts
+          </h2>
+
+          <!-- Pipeline: Binary -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-400 font-semibold uppercase font-mono-hacker">Stage 1: ASCII Binary (8-bit)</span>
+              <span class="text-slate-500 font-mono-hacker" id="bit-count">0 bits</span>
+            </div>
+            <div id="binary-output"
+              class="w-full bg-slate-950 border border-slate-850 rounded-xl p-3.5 font-mono-hacker text-xs text-cyan-400 tracking-wider break-all max-h-24 overflow-y-auto leading-relaxed min-h-[50px]">
+              [Waiting for input...]
+            </div>
+          </div>
+
+          <!-- Pipeline: Raw DNA -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-400 font-semibold uppercase font-mono-hacker flex items-center gap-1.5">
+                Stage 2: Raw DNA (Unstabilized)
+                <span id="raw-error-badge"
+                  class="hidden px-1.5 py-0.5 bg-red-950/80 text-red-400 border border-red-900 rounded text-[10px] font-bold tracking-tight uppercase animate-pulse">
+                  Flatline Risk
+                </span>
+              </span>
+              <span class="text-slate-500 font-mono-hacker" id="raw-base-count">0 bases</span>
+            </div>
+            <div id="raw-dna-output"
+              class="w-full bg-slate-950 border border-slate-850 rounded-xl p-3.5 font-mono-hacker text-sm text-slate-400 tracking-widest break-all max-h-28 overflow-y-auto leading-relaxed min-h-[54px]">
+              [Waiting for input...]
+            </div>
+          </div>
+
+          <!-- Pipeline: Stabilized DNA -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-400 font-semibold uppercase font-mono-hacker flex items-center gap-1.5">
+                Stage 3: Stabilized DNA (Constraint Solved)
+                <span id="stabilized-success-badge"
+                  class="hidden px-1.5 py-0.5 bg-green-950/80 text-green-400 border border-green-900 rounded text-[10px] font-bold tracking-tight uppercase">
+                  Stable
+                </span>
+              </span>
+              <div class="flex items-center gap-3 text-slate-500 font-mono-hacker">
+                <span id="stabilized-bump-count" class="text-green-400">0 bumps injected</span>
+                <span id="stabilized-base-count">0 bases</span>
+              </div>
+            </div>
+            <div id="stabilized-dna-output"
+              class="w-full bg-slate-950 border border-slate-850 rounded-xl p-3.5 font-mono-hacker text-sm text-slate-300 tracking-widest break-all max-h-28 overflow-y-auto leading-relaxed min-h-[54px]">
+              [Waiting for input...]
+            </div>
+          </div>
+        </section>
+
+        <!-- Nanopore Simulation Panel -->
+        <section class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 backdrop-blur-md flex flex-col gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <h2
+              class="text-sm font-semibold tracking-wider text-slate-400 uppercase font-mono-hacker flex items-center gap-2">
+              <span class="w-1.5 h-3 bg-emerald-500 inline-block"></span>
+              Nanopore Sequencing Simulator
+            </h2>
+
+            <div
+              class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 font-mono-hacker text-[11px] self-start sm:self-auto">
+              <button type="button" id="btn-sim-raw" onclick="setSimulationMode('raw')"
+                class="px-3 py-1.5 rounded-lg font-bold transition duration-200 bg-red-950/40 text-red-400 border border-red-900/30">
+                Raw DNA Signal
+              </button>
+              <button type="button" id="btn-sim-stabilized" onclick="setSimulationMode('stabilized')"
+                class="px-3 py-1.5 rounded-lg font-bold transition duration-200 text-slate-400 hover:text-slate-200">
+                Stabilized DNA Signal
+              </button>
+            </div>
+          </div>
+
+          <!-- Simulation Diagnostics -->
+          <div
+            class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-950 border border-slate-900 rounded-xl p-4 font-mono-hacker text-xs">
+            <div class="flex flex-col gap-1 md:border-r border-slate-850 pr-4">
+              <span class="text-slate-500">PORE SENSOR STATUS</span>
+              <span id="diagnostic-status" class="text-green-400 text-glow-green font-bold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-green-500 inline-block animate-pulse"></span>
+                STABLE
+              </span>
+            </div>
+            <div class="flex flex-col gap-1 md:border-r border-slate-850 md:px-4">
+              <span class="text-slate-500">ACTIVE BASE</span>
+              <span id="diagnostic-base" class="text-cyan-400 text-glow-cyan font-bold text-sm">-</span>
+            </div>
+            <div class="flex flex-col gap-1 md:border-r border-slate-850 md:px-4">
+              <span class="text-slate-500">VOLTAGE LEVEL</span>
+              <span id="diagnostic-voltage" class="text-white font-bold text-sm">0.0 mV</span>
+            </div>
+            <div class="flex flex-col gap-1 md:pl-4">
+              <span class="text-slate-500">SPEED CONTROLLER</span>
+              <div class="flex items-center gap-2 mt-1">
+                <input type="range" id="speed-slider" min="-4" max="0.7" step="0.01" value="0.301"
+                  class="w-full accent-cyan-500 bg-slate-800 rounded-lg cursor-pointer h-1.5">
+                <span id="speed-label" class="text-slate-300 min-w-[4.5rem] text-right font-mono-hacker">2.0x</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Canvas Container -->
+          <div class="relative bg-slate-950 border border-slate-900 rounded-2xl overflow-hidden h-[300px] shadow-inner">
+            <canvas id="sequencer-canvas" class="w-full h-full block"></canvas>
+            <div id="danger-overlay"
+              class="absolute inset-0 bg-red-950/10 pointer-events-none opacity-0 border border-red-500/20 transition-opacity duration-200">
+            </div>
+            <div id="canvas-warning-banner"
+              class="absolute top-4 right-4 bg-red-950/80 border border-red-800 text-red-400 font-mono-hacker px-3 py-1.5 rounded-lg text-xs font-bold items-center gap-1.5 hidden animate-pulse">
+              <span class="w-2.5 h-2.5 bg-red-500 rounded-full animate-ping"></span>
+              HOMOPOLYMER FLATLINE ERROR
+            </div>
+          </div>
+        </section>
+      </div>
+
+    </div>
+
+    <!-- DECODER VIEW CONTAINER -->
+    <div id="decoder-view" class="lg:col-span-3 grid grid-cols-1 lg:grid-cols-3 gap-6 hidden">
+
+      <!-- Left Column: Input and Controls -->
+      <div class="lg:col-span-1 flex flex-col gap-6">
+
+        <!-- DNA Input Terminal -->
+        <section
+          class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 backdrop-blur-md flex flex-col gap-4 glow-cyan-hover transition-all duration-300">
+          <div class="flex justify-between items-center">
+            <h2
+              class="text-sm font-semibold tracking-wider text-slate-400 uppercase font-mono-hacker flex items-center gap-2">
+              <span class="w-1.5 h-3 bg-cyan-500 inline-block"></span>
+              DNA Input Terminal
+            </h2>
+          </div>
+
+          <div class="relative">
+            <textarea id="decoder-input" rows="6" placeholder="Paste DNA code string (A, C, G, T) to decode..."
+              class="w-full bg-slate-950/80 border border-slate-800 focus:border-cyan-500/60 focus:ring-1 focus:ring-cyan-500/30 rounded-xl p-4 text-slate-200 placeholder-slate-600 focus:outline-none transition-all resize-none font-mono-hacker text-sm leading-relaxed"></textarea>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="syncFromEncoder()"
+              class="px-3 py-1.5 text-xs font-mono-hacker bg-cyan-950/40 hover:bg-cyan-900/40 text-cyan-300 rounded-lg border border-cyan-800/40 transition">
+              Sync From Encoder
+            </button>
+            <button type="button" onclick="loadDecoderSample('CAACCAACCAACCAACCAAC')"
+              class="px-3 py-1.5 text-xs font-mono-hacker bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition">
+              Sample: Hello
+            </button>
+            <button type="button" onclick="loadDecoderSample('AAAGAA')"
+              class="px-3 py-1.5 text-xs font-mono-hacker bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition">
+              Sample: Run (AAAGAA)
+            </button>
+          </div>
+        </section>
+
+        <!-- Reverse Rules -->
+        <section class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 backdrop-blur-md flex flex-col gap-4">
+          <h2
+            class="text-sm font-semibold tracking-wider text-slate-400 uppercase font-mono-hacker flex items-center gap-2">
+            <span class="w-1.5 h-3 bg-amber-500 inline-block"></span>
+            Reverse Salting Rules
+          </h2>
+          <div class="text-xs text-slate-400 space-y-3 leading-relaxed">
+            <p>
+              To reverse the stabilization constraint, the decoder scans the DNA. When it encounters 3 identical bases
+              in a row, it identifies the next base as an injected stabilizer "bump" base and skips it.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Decoding Readout Ribbons -->
+      <div class="lg:col-span-2 flex flex-col gap-6">
+
+        <section class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 backdrop-blur-md flex flex-col gap-5">
+          <h2
+            class="text-sm font-semibold tracking-wider text-slate-400 uppercase font-mono-hacker flex items-center gap-2">
+            <span class="w-1.5 h-3 bg-indigo-500 inline-block"></span>
+            Decoding Pipeline Readouts
+          </h2>
+
+          <!-- Stage 1: Stabilized DNA Input -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-400 font-semibold uppercase font-mono-hacker">Stage 1: Stabilized DNA Input</span>
+              <div class="flex gap-3 text-slate-500 font-mono-hacker">
+                <span id="dec-bump-count" class="text-green-400">0 bumps detected</span>
+                <span id="dec-stage1-count">0 bases</span>
+              </div>
+            </div>
+            <div id="dec-stage1-output"
+              class="w-full bg-slate-950 border border-slate-850 rounded-xl p-3.5 font-mono-hacker text-sm text-slate-400 tracking-widest break-all max-h-28 overflow-y-auto leading-relaxed min-h-[54px]">
+              [Waiting for DNA input...]
+            </div>
+          </div>
+
+          <!-- Stage 2: Restored Raw DNA -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-400 font-semibold uppercase font-mono-hacker">Stage 2: Restored Raw DNA</span>
+              <span class="text-slate-500 font-mono-hacker" id="dec-stage2-count">0 bases</span>
+            </div>
+            <div id="dec-stage2-output"
+              class="w-full bg-slate-950 border border-slate-850 rounded-xl p-3.5 font-mono-hacker text-sm text-cyan-400 tracking-widest break-all max-h-28 overflow-y-auto leading-relaxed min-h-[54px]">
+              [Waiting for DNA input...]
+            </div>
+          </div>
+
+          <!-- Stage 3: ASCII Binary -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-400 font-semibold uppercase font-mono-hacker">Stage 3: ASCII Binary Code</span>
+              <span class="text-slate-500 font-mono-hacker" id="dec-stage3-count">0 bits</span>
+            </div>
+            <div id="dec-stage3-output"
+              class="w-full bg-slate-950 border border-slate-850 rounded-xl p-3.5 font-mono-hacker text-xs text-slate-300 tracking-wider break-all max-h-24 overflow-y-auto leading-relaxed min-h-[50px]">
+              [Waiting for DNA input...]
+            </div>
+          </div>
+
+          <!-- Stage 4: Decoded Text -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-400 font-semibold uppercase font-mono-hacker">Stage 4: Decoded English Text</span>
+            </div>
+            <div id="dec-stage4-output"
+              class="w-full bg-slate-950 border border-slate-850 rounded-xl p-4 font-mono-hacker text-sm text-white text-glow-cyan tracking-wide break-all max-h-36 overflow-y-auto leading-relaxed min-h-[70px] select-all">
+              [Waiting for DNA input...]
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <script>
+    // State management
+    let state = {
+      text: "",
+      binary: "",
+      rawDNA: "",
+      stabilizedDNA: [],
+      simMode: "raw",
+      speed: 2,
+      scrollOffset: 0,
+      lastTimestamp: 0,
+      voltageHistory: []
+    };
+
+    // DOM Elements
+    const textInput = document.getElementById("text-input");
+    const charCount = document.getElementById("char-count");
+    const bitCount = document.getElementById("bit-count");
+    const binaryOutput = document.getElementById("binary-output");
+    const rawErrorBadge = document.getElementById("raw-error-badge");
+    const rawBaseCount = document.getElementById("raw-base-count");
+    const rawDnaOutput = document.getElementById("raw-dna-output");
+    const stabilizedSuccessBadge = document.getElementById("stabilized-success-badge");
+    const stabilizedBumpCount = document.getElementById("stabilized-bump-count");
+    const stabilizedBaseCount = document.getElementById("stabilized-base-count");
+    const stabilizedDnaOutput = document.getElementById("stabilized-dna-output");
+    const btnSimRaw = document.getElementById("btn-sim-raw");
+    const btnSimStabilized = document.getElementById("btn-sim-stabilized");
+    const diagnosticStatus = document.getElementById("diagnostic-status");
+    const diagnosticBase = document.getElementById("diagnostic-base");
+    const diagnosticVoltage = document.getElementById("diagnostic-voltage");
+    const speedSlider = document.getElementById("speed-slider");
+    const speedLabel = document.getElementById("speed-label");
+    const canvasWarningBanner = document.getElementById("canvas-warning-banner");
+    const dangerOverlay = document.getElementById("danger-overlay");
+    const canvas = document.getElementById("sequencer-canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Constants
+    const BASE_VOLTAGES = { 'A': 20, 'C': 40, 'G': 80, 'T': 60 };
+    const baseSpacing = 50;
+    const samplesPerBase = 15;
+    const sampleSpacing = baseSpacing / samplesPerBase;
+
+    // Tab switcher
+    function switchTab(tab) {
+      const encoderBtn = document.getElementById("btn-tab-encoder");
+      const decoderBtn = document.getElementById("btn-tab-decoder");
+      const encoderView = document.getElementById("encoder-view");
+      const decoderView = document.getElementById("decoder-view");
+
+      if (tab === "encoder") {
+        encoderBtn.className = "px-5 py-2.5 rounded-xl font-mono-hacker text-xs font-bold tracking-wider transition border bg-cyan-950/40 text-cyan-400 border-cyan-800/60 glow-cyan";
+        decoderBtn.className = "px-5 py-2.5 rounded-xl font-mono-hacker text-xs font-bold tracking-wider transition border border-slate-800 bg-slate-900/40 text-slate-400 hover:text-slate-200";
+        encoderView.classList.remove("hidden");
+        decoderView.classList.add("hidden");
+      } else {
+        decoderBtn.className = "px-5 py-2.5 rounded-xl font-mono-hacker text-xs font-bold tracking-wider transition border bg-cyan-950/40 text-cyan-400 border-cyan-800/60 glow-cyan";
+        encoderBtn.className = "px-5 py-2.5 rounded-xl font-mono-hacker text-xs font-bold tracking-wider transition border border-slate-800 bg-slate-900/40 text-slate-400 hover:text-slate-200";
+        decoderView.classList.remove("hidden");
+        encoderView.classList.add("hidden");
+        processDecoder(document.getElementById("decoder-input").value);
+      }
+    }
+
+    // Load sample text
+    function loadSample(sampleText) {
+      textInput.value = sampleText;
+      processText(sampleText);
+    }
+
+    textInput.addEventListener("input", (e) => {
+      processText(e.target.value);
+    });
+
+    speedSlider.addEventListener("input", (e) => {
+      const val = parseFloat(e.target.value);
+      state.speed = Math.pow(10, val);
+      speedLabel.textContent = state.speed.toFixed(state.speed < 0.1 ? 4 : 1) + "x";
+    });
+
+    function setSimulationMode(mode) {
+      state.simMode = mode;
+      if (mode === "raw") {
+        btnSimRaw.className = "px-3 py-1.5 rounded-lg font-bold transition duration-200 bg-red-950/40 text-red-400 border border-red-900/30";
+        btnSimStabilized.className = "px-3 py-1.5 rounded-lg font-bold transition duration-200 text-slate-400 hover:text-slate-200";
+      } else {
+        btnSimRaw.className = "px-3 py-1.5 rounded-lg font-bold transition duration-200 text-slate-400 hover:text-slate-200";
+        btnSimStabilized.className = "px-3 py-1.5 rounded-lg font-bold transition duration-200 bg-green-950/40 text-green-400 border border-green-900/30";
+      }
+    }
+
+    // Process Text Pipeline
+    function processText(text) {
+      state.text = text;
+
+      // FIX 1: REWIND THE TAPE! Every time we type, start the visualizer from the beginning.
+      state.scrollOffset = 0;
+
+      charCount.textContent = `${text.length} char${text.length !== 1 ? 's' : ''}`;
+
+      if (!text) {
+        clearDisplays();
+        return;
+      }
+
+      // 1. Text to Binary
+      const encoder = new TextEncoder();
+      const bytes = encoder.encode(text);
+      let binaryStr = "";
+      for (let i = 0; i < bytes.length; i++) {
+        binaryStr += bytes[i].toString(2).padStart(8, "0");
+      }
+      state.binary = binaryStr;
+      bitCount.textContent = `${binaryStr.length} bit${binaryStr.length !== 1 ? 's' : ''}`;
+      binaryOutput.innerHTML = binaryStr.match(/.{1,8}/g).join(" ");
+
+      // 2. Binary to Raw DNA
+      let rawDNA = "";
+      for (let i = 0; i < binaryStr.length; i += 2) {
+        const bits = binaryStr.substring(i, i + 2);
+        if (bits === "00") rawDNA += "A";
+        else if (bits === "01") rawDNA += "C";
+        else if (bits === "10") rawDNA += "G";
+        else if (bits === "11") rawDNA += "T";
+      }
+      state.rawDNA = rawDNA;
+      rawBaseCount.textContent = `${rawDNA.length} base${rawDNA.length !== 1 ? 's' : ''}`;
+
+      let rawHTML = "";
+      let consecutiveCount = 0;
+      let prevBase = "";
+      let hasError = false;
+
+      for (let i = 0; i < rawDNA.length; i++) {
+        const base = rawDNA[i];
+        if (base === prevBase) consecutiveCount++;
+        else { prevBase = base; consecutiveCount = 1; }
+
+        if (consecutiveCount >= 4) {
+          hasError = true;
+          rawHTML += `<span class="text-red-500 font-bold border-b border-red-500/50 bg-red-950/20 px-0.5 animate-pulse">${base}</span>`;
+        } else {
+          rawHTML += `<span class="text-cyan-400">${base}</span>`;
+        }
+      }
+      rawDnaOutput.innerHTML = rawHTML;
+      if (hasError) rawErrorBadge.classList.remove("hidden");
+      else rawErrorBadge.classList.add("hidden");
+      // 3. Stabilization Algorithm (Proactive stuffing after exactly 3 bases)
+      const stabilized = [];
+      let stabConsecCount = 0;
+      let stabPrevBase = "";
+      let bumpCount = 0;
+
+      for (let i = 0; i < rawDNA.length; i++) {
+        const base = rawDNA[i];
+        stabilized.push({ base: base, isInjected: false });
+
+        if (base === stabPrevBase) stabConsecCount++;
+        else { stabPrevBase = base; stabConsecCount = 1; }
+
+        if (stabConsecCount === 3) {
+          const bump = (stabPrevBase === 'A' || stabPrevBase === 'C') ? 'T' : 'A';
+          stabilized.push({ base: bump, isInjected: true });
+          bumpCount++;
+          stabPrevBase = "";
+          stabConsecCount = 0;
+        }
+      }
+      state.stabilizedDNA = stabilized;
+
+      let stabilizedHTML = "";
+      stabilized.forEach((item) => {
+        if (item.isInjected) {
+          stabilizedHTML += `<span class="text-green-400 font-bold border-b border-green-500/50 bg-green-950/20 px-0.5 mx-0.5">${item.base}</span>`;
+        } else {
+          stabilizedHTML += `<span class="text-slate-300">${item.base}</span>`;
+        }
+      });
+      stabilizedDnaOutput.innerHTML = stabilizedHTML || "[Empty]";
+      stabilizedBumpCount.textContent = `${bumpCount} bump${bumpCount !== 1 ? 's' : ''} injected`;
+      stabilizedBaseCount.textContent = `${stabilized.length} base${stabilized.length !== 1 ? 's' : ''}`;
+
+      if (bumpCount > 0 || text) {
+        stabilizedSuccessBadge.classList.remove("hidden");
+      } else {
+        stabilizedSuccessBadge.classList.add("hidden");
+      }
+    }
+
+    function clearDisplays() {
+      binaryOutput.innerHTML = "[Waiting for input...]";
+      rawDnaOutput.innerHTML = "[Waiting for input...]";
+      stabilizedDnaOutput.innerHTML = "[Waiting for input...]";
+      rawBaseCount.textContent = "0 bases";
+      stabilizedBaseCount.textContent = "0 bases";
+      stabilizedBumpCount.textContent = "0 bumps injected";
+      charCount.textContent = "0 chars";
+      bitCount.textContent = "0 bits";
+      rawErrorBadge.classList.add("hidden");
+      stabilizedSuccessBadge.classList.add("hidden");
+      state.binary = "";
+      state.rawDNA = "";
+      state.stabilizedDNA = [];
+      diagnosticBase.textContent = "-";
+      diagnosticVoltage.textContent = "0.0 mV";
+      canvasWarningBanner.classList.add("hidden");
+      dangerOverlay.style.opacity = "0";
+      diagnosticStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-green-500 inline-block animate-pulse"></span> STABLE`;
+      diagnosticStatus.className = "text-green-400 text-glow-green font-bold flex items-center gap-1.5";
+    }
+
+    // Decoder Tab functions
+    const decoderInput = document.getElementById("decoder-input");
+
+    decoderInput.addEventListener("input", (e) => {
+      processDecoder(e.target.value);
+    });
+
+    function loadDecoderSample(dnaText) {
+      decoderInput.value = dnaText;
+      processDecoder(dnaText);
+    }
+
+    function syncFromEncoder() {
+      const encOut = state.stabilizedDNA.map(d => d.base).join("");
+      decoderInput.value = encOut;
+      processDecoder(encOut);
+    }
+
+    function processDecoder(dnaText) {
+      const cleaned = dnaText.toUpperCase().replace(/[^ACGT]/g, "");
+
+      if (!cleaned) {
+        clearDecoderDisplays();
+        return;
+      }
+
+      // Reverse Salting
+      let rawDNA = "";
+      let consecutiveCount = 0;
+      let prevBase = "";
+      let skippedIndices = new Set();
+
+      for (let i = 0; i < cleaned.length; i++) {
+        const base = cleaned[i];
+        rawDNA += base;
+
+        if (base === prevBase) consecutiveCount++;
+        else { prevBase = base; consecutiveCount = 1; }
+
+        if (consecutiveCount === 3) {
+          if (i + 1 < cleaned.length) {
+            skippedIndices.add(i + 1);
+            i++; // Skip next base (bump)
+          }
+          prevBase = "";
+          consecutiveCount = 0;
+        }
+      }
+
+      // Render Stage 1: Highlights skipped indices in green
+      let stage1HTML = "";
+      for (let i = 0; i < cleaned.length; i++) {
+        if (skippedIndices.has(i)) {
+          stage1HTML += `<span class="text-green-400 font-bold border-b border-green-500/50 bg-green-950/20 px-0.5 mx-0.5" title="Detected Bump Base (Skipped)">${cleaned[i]}</span>`;
+        } else {
+          stage1HTML += `<span class="text-slate-300">${cleaned[i]}</span>`;
+        }
+      }
+      document.getElementById("dec-stage1-output").innerHTML = stage1HTML;
+      document.getElementById("dec-stage1-count").textContent = `${cleaned.length} bases`;
+      document.getElementById("dec-bump-count").textContent = `${skippedIndices.size} bump${skippedIndices.size !== 1 ? 's' : ''} detected`;
+
+      // Render Stage 2: Restored Raw DNA
+      document.getElementById("dec-stage2-output").textContent = rawDNA;
+      document.getElementById("dec-stage2-count").textContent = `${rawDNA.length} bases`;
+
+      // Map DNA to Binary
+      let binaryStr = "";
+      for (let i = 0; i < rawDNA.length; i++) {
+        const base = rawDNA[i];
+        if (base === "A") binaryStr += "00";
+        else if (base === "C") binaryStr += "01";
+        else if (base === "G") binaryStr += "10";
+        else if (base === "T") binaryStr += "11";
+      }
+
+      // Render Stage 3: Binary
+      document.getElementById("dec-stage3-output").textContent = binaryStr.match(/.{1,8}/g)?.join(" ") || binaryStr;
+      document.getElementById("dec-stage3-count").textContent = `${binaryStr.length} bits`;
+
+      // Convert Binary to Text
+      let decodedText = "";
+      const bytes = binaryStr.match(/.{1,8}/g) || [];
+      const charCodes = [];
+      for (let i = 0; i < bytes.length; i++) {
+        if (bytes[i].length === 8) {
+          charCodes.push(parseInt(bytes[i], 2));
+        }
+      }
+      try {
+        const textDecoder = new TextDecoder();
+        decodedText = textDecoder.decode(new Uint8Array(charCodes));
+      } catch (err) {
+        decodedText = "[Decoding Error: Malformed binary stream]";
+      }
+
+      // Render Stage 4: Text
+      document.getElementById("dec-stage4-output").textContent = decodedText || "[Empty]";
+    }
+
+    function clearDecoderDisplays() {
+      document.getElementById("dec-stage1-output").innerHTML = "[Waiting for DNA input...]";
+      document.getElementById("dec-stage2-output").textContent = "[Waiting for DNA input...]";
+      document.getElementById("dec-stage3-output").textContent = "[Waiting for DNA input...]";
+      document.getElementById("dec-stage4-output").textContent = "[Waiting for DNA input...]";
+      document.getElementById("dec-stage1-count").textContent = "0 bases";
+      document.getElementById("dec-bump-count").textContent = "0 bumps detected";
+      document.getElementById("dec-stage2-count").textContent = "0 bases";
+      document.getElementById("dec-stage3-count").textContent = "0 bits";
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * window.devicePixelRatio;
+      canvas.height = rect.height * window.devicePixelRatio;
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function updateSimulation(timestamp) {
+      if (!state.lastTimestamp) state.lastTimestamp = timestamp;
+      const deltaTime = (timestamp - state.lastTimestamp) / 1000;
+      state.lastTimestamp = timestamp;
+
+      const dnaLength = state.simMode === "raw" ? state.rawDNA.length : state.stabilizedDNA.length;
+      if (dnaLength > 0) {
+        state.scrollOffset += state.speed * deltaTime;
+        if (state.scrollOffset >= dnaLength) state.scrollOffset = 0;
+      } else {
+        state.scrollOffset = 0;
+      }
+
+      renderCanvas();
+      requestAnimationFrame(updateSimulation);
+    }
+
+    function renderCanvas() {
+      const w = canvas.width / window.devicePixelRatio;
+      const h = canvas.height / window.devicePixelRatio;
+
+      ctx.fillStyle = "#090d16";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.04)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      const thresholds = [20, 40, 60, 80];
+      const labels = ['A (20mV)', 'C (40mV)', 'T (60mV)', 'G (80mV)'];
+      const getPixelY = (volts) => 270 - (volts / 100) * (270 - 140);
+
+      thresholds.forEach((volts, index) => {
+        const yPos = getPixelY(volts);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.05)";
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(0, yPos); ctx.lineTo(w, yPos); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(148, 163, 184, 0.3)";
+        ctx.font = "9px 'Fira Code', monospace";
+        ctx.fillText(labels[index], w - 70, yPos - 4);
+      });
+
+      drawNanoporePhysical(w, h);
+      drawSequencingSignal(w, h, getPixelY);
+    }
+
+    function drawNanoporePhysical(w, h) {
+      const centerY = 60;
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(145, 0, 10, centerY - 20);
+      ctx.fillRect(145, centerY + 20, 10, 120 - (centerY + 20));
+
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(145, centerY - 20); ctx.lineTo(155, centerY - 20);
+      ctx.moveTo(145, centerY + 20); ctx.lineTo(155, centerY + 20);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(6, 182, 212, 0.1)";
+      ctx.fillRect(140, centerY - 20, 20, 40);
+
+      const activeSequence = state.simMode === "raw" ? state.rawDNA : state.stabilizedDNA.map(d => d.base).join("");
+      const isRaw = state.simMode === "raw";
+
+      if (activeSequence.length > 0) {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(6, 182, 212, 0.3)";
+        ctx.beginPath();
+        for (let i = 0; i < activeSequence.length; i++) {
+          const x = 150 - (state.scrollOffset - i) * baseSpacing;
+          if (x > -20 && x < w + 20) {
+            if (i === 0) ctx.moveTo(x, centerY);
+            else ctx.lineTo(x, centerY);
+          }
+        }
+        ctx.stroke();
+
+        for (let i = 0; i < activeSequence.length; i++) {
+          const base = activeSequence[i];
+          const x = 150 - (state.scrollOffset - i) * baseSpacing;
+          if (x < -20 || x > w + 20) continue;
+
+          let baseColor = "#06b6d4";
+          if (isRaw) {
+            let consecCount = 0;
+            for (let k = i; k >= 0; k--) {
+              if (activeSequence[k] === base) consecCount++;
+              else break;
+            }
+            if (consecCount >= 4) baseColor = "#ef4444";
+          } else {
+            if (state.stabilizedDNA[i] && state.stabilizedDNA[i].isInjected) baseColor = "#22c55e";
+          }
+
+          const activeBaseIdx = Math.round(state.scrollOffset);
+          const isActive = (i === activeBaseIdx);
+
+          if (isActive) {
+            ctx.shadowBlur = 12; ctx.shadowColor = baseColor;
+            ctx.fillStyle = baseColor;
+            ctx.beginPath(); ctx.arc(x, centerY, 13, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "#090d16";
+            ctx.font = "bold 11px 'Fira Code', monospace";
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(base, x, centerY);
+          } else {
+            ctx.fillStyle = "#0f172a"; ctx.strokeStyle = baseColor; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(x, centerY, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = baseColor;
+            ctx.font = "bold 8px 'Fira Code', monospace";
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(base, x, centerY);
+          }
+        }
+      }
+    }
+
+    function drawSequencingSignal(w, h, getPixelY) {
+      const activeSequence = state.simMode === "raw" ? state.rawDNA : state.stabilizedDNA.map(d => d.base).join("");
+      const isRaw = state.simMode === "raw";
+
+      if (activeSequence.length === 0) {
+        ctx.strokeStyle = "rgba(6, 182, 212, 0.4)";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, 210); ctx.lineTo(w, 210); ctx.stroke();
+        return;
+      }
+
+      const points = [];
+      const getBaseNoise = (j) => Math.sin(j) * 3 + Math.sin(j * 2.3) * 2;
+
+      let rawBaseErrorFlags = [];
+      if (isRaw) {
+        let consecCount = 0;
+        let prev = "";
+        for (let i = 0; i < activeSequence.length; i++) {
+          if (activeSequence[i] === prev) consecCount++;
+          else { prev = activeSequence[i]; consecCount = 1; }
+          rawBaseErrorFlags.push(consecCount >= 4);
+        }
+      }
+
+      for (let i = 0; i < activeSequence.length; i++) {
+        const base = activeSequence[i];
+        const isErrorBase = isRaw && rawBaseErrorFlags[i];
+        const targetVolts = BASE_VOLTAGES[base] || 50;
+
+        for (let s = 0; s < samplesPerBase; s++) {
+          const j = i * samplesPerBase + s;
+          let currentTarget = targetVolts;
+
+          if (s > 10 && i < activeSequence.length - 1) {
+            const nextBase = activeSequence[i + 1];
+            const nextTarget = BASE_VOLTAGES[nextBase] || 50;
+            const t = (s - 10) / 4;
+            currentTarget = targetVolts + (nextTarget - targetVolts) * t;
+          }
+
+          const liveThermal = (Math.random() - 0.5) * 1.0;
+          let noiseVal = isErrorBase ? 0 : (getBaseNoise(j) + liveThermal);
+          points.push({
+            volts: currentTarget + noiseVal,
+            isError: isErrorBase,
+            isInjected: !isRaw && state.stabilizedDNA[i] && state.stabilizedDNA[i].isInjected,
+            baseIndex: i
+          });
+        }
+      }
+
+      const currSampleIdx = Math.round(state.scrollOffset * samplesPerBase);
+
+      ctx.strokeStyle = "rgba(6, 182, 212, 0.4)";
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(150, 0); ctx.lineTo(150, h); ctx.stroke();
+      ctx.setLineDash([]);
+
+      let lastStyle = null;
+      ctx.lineWidth = 2.5;
+
+      for (let j = 0; j <= currSampleIdx && j < points.length; j++) {
+        const pt = points[j];
+        const x = 150 + (j - currSampleIdx) * sampleSpacing;
+
+        if (x < -10) continue;
+        if (x > w + 10) break;
+
+        const y = getPixelY(pt.volts);
+        let currentStyle = pt.isError ? 'error' : (pt.isInjected ? 'injected' : 'normal');
+
+        if (currentStyle !== lastStyle) {
+          if (lastStyle !== null) ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x, y);
+
+          if (currentStyle === 'error') { ctx.strokeStyle = "#ef4444"; ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 8; }
+          else if (currentStyle === 'injected') { ctx.strokeStyle = "#22c55e"; ctx.shadowColor = "#22c55e"; ctx.shadowBlur = 8; }
+          else { ctx.strokeStyle = "#06b6d4"; ctx.shadowColor = "#06b6d4"; ctx.shadowBlur = 4; }
+          lastStyle = currentStyle;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      ctx.stroke(); ctx.shadowBlur = 0;
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.15)";
+      ctx.lineWidth = 1.5; ctx.setLineDash([2, 3]);
+      ctx.beginPath();
+      let isDrawingFuture = false;
+
+      for (let j = Math.max(0, currSampleIdx); j < points.length; j++) {
+        const pt = points[j];
+        const x = 150 + (j - currSampleIdx) * sampleSpacing;
+        if (x > w + 10) break;
+        if (x < -10) continue;
+
+        const y = getPixelY(BASE_VOLTAGES[activeSequence[pt.baseIndex]] || 50);
+        if (!isDrawingFuture) { ctx.moveTo(x, y); isDrawingFuture = true; }
+        else { ctx.lineTo(x, y); }
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+
+      const activePt = points[currSampleIdx] || points[points.length - 1];
+      if (activePt) {
+        const base = activeSequence[activePt.baseIndex];
+        diagnosticVoltage.textContent = activePt.volts.toFixed(1) + " mV";
+
+        if (activePt.isError) {
+          diagnosticBase.textContent = base + " (ERROR)";
+          diagnosticBase.className = "text-red-500 font-bold text-sm text-glow-red";
+          diagnosticStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500 inline-block animate-ping"></span> SIGNAL LOSS`;
+          diagnosticStatus.className = "text-red-500 text-glow-red font-bold flex items-center gap-1.5";
+          canvasWarningBanner.classList.remove("hidden");
+          dangerOverlay.style.opacity = "0.7";
+        } else if (activePt.isInjected) {
+          diagnosticBase.textContent = base + " (BUMP)";
+          diagnosticBase.className = "text-green-400 font-bold text-sm text-glow-green";
+          diagnosticStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-green-500 inline-block animate-pulse"></span> STABLE`;
+          diagnosticStatus.className = "text-green-400 text-glow-green font-bold flex items-center gap-1.5";
+          canvasWarningBanner.classList.add("hidden");
+          dangerOverlay.style.opacity = "0";
+        } else {
+          diagnosticBase.textContent = base;
+          diagnosticBase.className = "text-cyan-400 font-bold text-sm text-glow-cyan";
+          diagnosticStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-green-500 inline-block animate-pulse"></span> STABLE`;
+          diagnosticStatus.className = "text-green-400 text-glow-green font-bold flex items-center gap-1.5";
+          canvasWarningBanner.classList.add("hidden");
+          dangerOverlay.style.opacity = "0";
+        }
+      }
+    }
+
+    requestAnimationFrame(updateSimulation);
+    loadSample("DNA");
+  </script>
+</body>
+
+</html>

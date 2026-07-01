@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🧬 Bio-Cryptography DNA Vault</title>
+  <meta name="description" content="Secure DNA-based cold storage vault simulation.">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: #020617;
+    }
+
+    .font-mono-terminal {
+      font-family: 'Fira Code', monospace;
+    }
+
+    /* Glowing aesthetics */
+    .glow-border-red {
+      box-shadow: 0 0 15px rgba(239, 68, 68, 0.25);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+    
+    .glow-border-green {
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.25);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .glow-text-green {
+      text-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
+    }
+
+    .glow-text-red {
+      text-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+    }
+
+    /* Blinking Terminal Cursor */
+    .terminal-cursor::after {
+      content: '█';
+      animation: blink 1s step-start infinite;
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: 0;
+      }
+    }
+
+    /* CRT scanline effect */
+    .crt-overlay {
+      background: linear-gradient(rgba(18, 16, 16, 0) 50%,
+          rgba(0, 0, 0, 0.3) 50%), linear-gradient(90deg,
+          rgba(255, 0, 0, 0.04),
+          rgba(0, 255, 0, 0.02),
+          rgba(0, 0, 255, 0.04));
+      background-size: 100% 4px, 4px 100%;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #090d16;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #ef4444;
+      border-radius: 3px;
+    }
+
+    /* Shaking animation for brute-force overloading */
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      10% { transform: translate(-2px, -1px); }
+      30% { transform: translate(1px, 2px); }
+      50% { transform: translate(-1px, 1px); }
+      70% { transform: translate(2px, 1px); }
+      90% { transform: translate(-2px, -2px); }
+    }
+
+    .animate-shake {
+      animation: shake 0.15s infinite;
+    }
+  </style>
+</head>
+
+<body class="text-slate-100 min-h-screen flex flex-col selection:bg-red-600 selection:text-white overflow-x-hidden">
+
+  <!-- Header -->
+  <header class="border-b border-red-950/40 bg-slate-950/90 backdrop-blur-md px-6 py-4 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-red-500/10 p-2.5 rounded-xl border border-red-500/20 shadow-[0_0_10px_rgba(239,68,68,0.15)]">
+          <svg class="w-8 h-8 text-red-500 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+            xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+            </path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl md:text-2xl font-extrabold tracking-tight text-white flex items-center gap-2">
+            BIO-CRYPTOGRAPHY <span class="text-red-500">DNA VAULT</span>
+          </h1>
+          <p class="text-xs text-slate-400 font-mono-terminal">SECURITY LEVEL: ULTRA-SECURE // COLD STORAGE PORTAL</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4 text-xs font-mono-terminal">
+        <div class="flex items-center gap-2 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-red-950/30">
+          <span id="header-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+          <span id="header-status-text" class="text-slate-300">LINK STABLE</span>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-red-950/30">
+          <span class="text-slate-400">VECT_KEY:</span>
+          <span id="active-key-indicator" class="text-red-500 font-bold">READY</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Grid -->
+  <main class="flex-grow max-w-7xl w-full mx-auto p-4 md:p-6 flex flex-col gap-6" id="dashboard-wrapper">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      
+      <!-- Left Panel: Vault Status Dashboard (4/12 columns) -->
+      <section class="lg:col-span-4 flex flex-col gap-6">
+        <div class="bg-slate-950/80 border border-red-950/30 rounded-2xl p-5 glow-border-red flex flex-col gap-6 flex-grow">
+          <div>
+            <h2 class="text-sm font-semibold tracking-wider text-slate-400 uppercase font-mono-terminal flex items-center gap-2">
+              <span class="w-1.5 h-3 bg-red-600 inline-block animate-pulse"></span>
+              Vault Status Dashboard
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">Live status of the biological molecular pool.</p>
+          </div>
+
+          <!-- Status metrics -->
+          <div class="space-y-4 font-mono-terminal text-xs">
+            <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-900 flex justify-between items-center">
+              <span class="text-slate-400">Target Files Hidden:</span>
+              <span id="target-files-indicator" class="text-white font-bold bg-red-950/40 px-2 py-0.5 rounded border border-red-900/30">5 files available</span>
+            </div>
+            
+            <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-900 flex justify-between items-center">
+              <span class="text-slate-400">Junk DNA Strands:</span>
+              <span class="text-slate-300 font-bold">99,999,999</span>
+            </div>
+            
+            <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-900 flex justify-between items-center">
+              <span class="text-slate-400">Biological Source:</span>
+              <span class="text-slate-300 italic">Poa pratensis (Bluegrass)</span>
+            </div>
+
+            <div class="bg-slate-900/50 p-3 rounded-lg border border-slate-900 flex justify-between items-center">
+              <span class="text-slate-400">Pool Status:</span>
+              <span id="pool-status-label" class="text-emerald-500 font-bold animate-pulse glow-text-green text-sm">SECURE</span>
+            </div>
+          </div>
+
+          <!-- 3D-like DNA Helix Canvas Visualizer -->
+          <div class="flex-grow flex flex-col items-center justify-center border border-slate-900 bg-slate-900/20 rounded-xl p-4 min-h-[220px] relative overflow-hidden">
+            <div class="absolute top-2 left-2 text-[9px] font-mono-terminal text-slate-600">MOLECULAR STAGING POOL</div>
+            <canvas id="dna-canvas" width="220" height="200" class="w-full h-full max-w-[220px] max-h-[200px]"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Center Panel: Decryption Console & File Index (8/12 columns) -->
+      <section class="lg:col-span-8 flex flex-col gap-6">
+        <div class="bg-slate-950/80 border border-red-950/30 rounded-2xl p-5 glow-border-red flex flex-col justify-between flex-grow">
+          <div>
+            <div class="flex justify-between items-center">
+              <div>
+                <h2 class="text-sm font-semibold tracking-wider text-slate-400 uppercase font-mono-terminal flex items-center gap-2">
+                  <span class="w-1.5 h-3 bg-red-600 inline-block"></span>
+                  Decryption Console & File Index
+                </h2>
+                <p class="text-xs text-slate-500 mt-1">Select files to target and key in decryption password.</p>
+              </div>
+            </div>
+
+            <!-- Target Files Directory Table -->
+            <div class="mt-4 overflow-x-auto rounded-xl border border-slate-900 bg-slate-950/40 max-h-[160px] overflow-y-auto">
+              <table id="file-table" class="w-full text-left font-mono-terminal text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-900 border-b border-red-950/30 text-slate-400 sticky top-0 z-20">
+                    <th class="py-2 px-3 text-center w-10">
+                      <input type="checkbox" id="select-all-checkbox" class="accent-red-500 rounded cursor-pointer w-4 h-4" onclick="toggleSelectAll(this)">
+                    </th>
+                    <th class="py-2 px-3 font-semibold uppercase">File Name</th>
+                    <th class="py-2 px-3 font-semibold uppercase text-right">Size</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-900/60" id="file-table-body">
+                  <!-- Mock secret files database -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Input console container -->
+          <div class="my-4 space-y-3">
+            <label for="password-input" class="block text-xs font-mono-terminal text-red-400/90 font-semibold mb-1">
+              ENTER BIOLOGICAL DECRYPTION PASSWORD:
+            </label>
+            <div class="relative">
+              <input type="password" id="password-input" autocomplete="off"
+                placeholder="INPUT KEYPHRASE..."
+                class="w-full bg-slate-950 border border-red-950/60 focus:border-red-500 focus:ring-1 focus:ring-red-500/20 rounded-xl py-3 px-4 text-red-500 placeholder-red-950/50 focus:outline-none transition-all font-mono-terminal text-sm uppercase tracking-wider glow-border-red" />
+              <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                <span class="text-red-900/60 text-xs font-mono-terminal">UTF-8</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Operation buttons -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <button id="decrypt-btn"
+              class="relative bg-gradient-to-r from-emerald-950 to-emerald-800 hover:from-emerald-900 hover:to-emerald-700 text-emerald-400 border border-emerald-500/40 font-bold px-6 py-3 rounded-xl transition duration-200 active:scale-[0.98] flex items-center justify-center gap-2 text-sm font-mono-terminal shadow-[0_0_15px_rgba(16,185,129,0.15)] hover:shadow-[0_0_20px_rgba(16,185,129,0.3)]">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+              </svg>
+              <span id="decrypt-btn-text">SYNTHESIZE & DROP HOOK (0)</span>
+            </button>
+            <button id="brute-btn"
+              class="bg-gradient-to-r from-red-950 to-red-800 hover:from-red-900 hover:to-red-700 text-red-500 border border-red-500/40 font-bold px-6 py-3 rounded-xl transition duration-200 active:scale-[0.98] flex items-center justify-center gap-2 text-sm font-mono-terminal shadow-[0_0_15px_rgba(239,68,68,0.15)] hover:shadow-[0_0_20px_rgba(239,68,68,0.3)]">
+              <svg class="w-4 h-4 text-red-500 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+              BRUTE FORCE HACK (NO KEY)
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Bottom Section: Sequencing Terminal (Full width) -->
+    <section class="w-full">
+      <div class="bg-slate-950/80 border border-red-950/30 rounded-2xl p-5 glow-border-red flex flex-col gap-4">
+        <div class="flex justify-between items-center">
+          <div>
+            <h2 class="text-sm font-semibold tracking-wider text-slate-400 uppercase font-mono-terminal flex items-center gap-2">
+              <span class="w-1.5 h-3 bg-red-600 inline-block animate-pulse"></span>
+              Sequencing Terminal
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">Physical logging of sequencer analysis, base extraction and decoding pipeline.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="reboot-btn" class="hidden text-xs text-red-400 hover:text-red-300 font-mono-terminal px-3 py-1 border border-red-500/40 rounded-lg bg-red-950/50 shadow-[0_0_10px_rgba(239,68,68,0.2)] animate-pulse">
+              ⚙️ REBOOT SYSTEM
+            </button>
+            <button id="clear-btn" class="text-xs text-slate-500 hover:text-slate-300 font-mono-terminal px-3 py-1 border border-slate-950 rounded-lg bg-slate-900">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Terminal container -->
+        <div class="relative bg-slate-950 border border-red-950/40 rounded-xl overflow-hidden min-h-[250px] max-h-[350px] flex flex-col" id="terminal-container">
+          <!-- CRT screen overlay lines -->
+          <div class="crt-overlay absolute inset-0 pointer-events-none z-10"></div>
+
+          <!-- Log screen -->
+          <div id="terminal-log" class="flex-grow p-4 font-mono-terminal text-xs space-y-2 overflow-y-auto text-red-500/90 leading-relaxed scroll-smooth">
+            <div class="text-slate-600">// VAULT SECURE. TERMINAL ON STANDBY. SELECT TARGET FILES & ENTER PASSCODE.</div>
+          </div>
+          
+          <!-- Blinking cursor hook -->
+          <div class="p-4 pt-0 text-red-500 font-mono-terminal text-xs">
+            <span id="cursor-indicator" class="terminal-cursor"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-red-950/40 bg-slate-950 px-6 py-4 text-center text-xs text-slate-500 font-mono-terminal mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+      <span>Bio-Crypto DNA Vault - Quantum Resistant Biological Archival Storage</span>
+      <span>© 2026 DNA Storage Labs Inc.</span>
+    </div>
+  </footer>
+
+  <script>
+    // Mock Vault Files Database
+    const filesDb = [
+      { name: "Engine_Blueprints.pdf", size: "8.3 MB" },
+      { name: "Quantum_Keys.key", size: "1.2 MB" },
+      { name: "Genome_Sequence.seq", size: "42.0 MB" },
+      { name: "Synthetic_Hormone.chm", size: "12.4 MB" },
+      { name: "Flight_Log_Archive.tar", size: "125.0 MB" }
+    ];
+
+    // Configuration & State
+    let isProcessing = false;
+    let isCrashed = false;
+    let timeouts = [];
+
+    // DOM Elements
+    const terminalLog = document.getElementById("terminal-log");
+    const passwordInput = document.getElementById("password-input");
+    const decryptBtn = document.getElementById("decrypt-btn");
+    const decryptBtnText = document.getElementById("decrypt-btn-text");
+    const bruteBtn = document.getElementById("brute-btn");
+    const clearBtn = document.getElementById("clear-btn");
+    const rebootBtn = document.getElementById("reboot-btn");
+    const poolStatusLabel = document.getElementById("pool-status-label");
+    const activeKeyIndicator = document.getElementById("active-key-indicator");
+    const headerStatusDot = document.getElementById("header-status-dot");
+    const headerStatusText = document.getElementById("header-status-text");
+    const dashboardWrapper = document.getElementById("dashboard-wrapper");
+    const terminalContainer = document.getElementById("terminal-container");
+    const fileTableBody = document.getElementById("file-table-body");
+    const selectAllCheckbox = document.getElementById("select-all-checkbox");
+
+    // DNA Canvas Animation Setup
+    const canvas = document.getElementById("dna-canvas");
+    const ctx = canvas.getContext("2d");
+    let angle = 0;
+    let animationSpeed = 0.02;
+    let dnaColor = "#10b981"; // neon green by default
+    let complementColor = "#ef4444"; // red complement
+    
+    function drawDNA() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const centerX = canvas.width / 2;
+      const centerY = canvas.height / 2;
+      const nodes = 12;
+      const spacing = 14;
+      const waveAmplitude = 45;
+      
+      for (let i = 0; i < nodes; i++) {
+        const y = centerY - (nodes / 2 * spacing) + i * spacing + 10;
+        const xOffset = Math.sin(angle + i * 0.5) * waveAmplitude;
+        
+        // Horizontal connections (base pairing bridges)
+        ctx.beginPath();
+        ctx.moveTo(centerX + xOffset, y);
+        ctx.lineTo(centerX - xOffset, y);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        
+        // Node 1 (Strand A)
+        ctx.beginPath();
+        ctx.arc(centerX + xOffset, y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = dnaColor;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = dnaColor;
+        ctx.fill();
+        ctx.shadowBlur = 0; // reset
+        
+        // Node 2 (Strand B)
+        ctx.beginPath();
+        ctx.arc(centerX - xOffset, y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = complementColor;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = complementColor;
+        ctx.fill();
+        ctx.shadowBlur = 0; // reset
+      }
+      
+      angle += animationSpeed;
+      requestAnimationFrame(drawDNA);
+    }
+    
+    // Start canvas loop
+    drawDNA();
+
+    // Render Files Table
+    function renderFileTable() {
+      fileTableBody.innerHTML = filesDb.map((file, idx) => `
+        <tr class="hover:bg-red-950/10 cursor-pointer border-b border-slate-900/60" onclick="toggleRowCheckbox(${idx})">
+          <td class="py-2 px-3 text-center" onclick="event.stopPropagation()">
+            <input type="checkbox" class="file-cb accent-red-500 rounded cursor-pointer w-4 h-4" data-index="${idx}" onchange="onCheckboxChange()">
+          </td>
+          <td class="py-2 px-3 font-semibold text-slate-300">${file.name}</td>
+          <td class="py-2 px-3 text-right text-slate-400">${file.size}</td>
+        </tr>
+      `).join("");
+      updateButtonCount();
+    }
+
+    window.toggleRowCheckbox = function(idx) {
+      if (isProcessing || isCrashed) return;
+      const cb = document.querySelector(`.file-cb[data-index="${idx}"]`);
+      if (cb) {
+        cb.checked = !cb.checked;
+        onCheckboxChange();
+      }
+    };
+
+    window.onCheckboxChange = function() {
+      updateButtonCount();
+      const checkboxes = document.querySelectorAll(".file-cb");
+      const checkedCount = Array.from(checkboxes).filter(c => c.checked).length;
+      selectAllCheckbox.checked = (checkedCount === checkboxes.length);
+      selectAllCheckbox.indeterminate = (checkedCount > 0 && checkedCount < checkboxes.length);
+    };
+
+    window.toggleSelectAll = function(master) {
+      if (isProcessing || isCrashed) return;
+      const checkboxes = document.querySelectorAll(".file-cb");
+      checkboxes.forEach(cb => {
+        cb.checked = master.checked;
+      });
+      updateButtonCount();
+    };
+
+    function updateButtonCount() {
+      const checked = getSelectedFiles();
+      decryptBtnText.innerText = `SYNTHESIZE & DROP HOOK (${checked.length})`;
+    }
+
+    function getSelectedFiles() {
+      const checkboxes = document.querySelectorAll(".file-cb:checked");
+      return Array.from(checkboxes).map(cb => filesDb[parseInt(cb.dataset.index)]);
+    }
+
+    // Logger helpers
+    function clearLogs() {
+      terminalLog.innerHTML = "";
+    }
+
+    function appendLog(text, colorClass = "text-red-500/80") {
+      const line = document.createElement("div");
+      line.className = `${colorClass} font-mono-terminal`;
+      line.innerHTML = text;
+      terminalLog.appendChild(line);
+      terminalLog.scrollTop = terminalLog.scrollHeight;
+    }
+
+    function clearTimeouts() {
+      timeouts.forEach(t => clearTimeout(t));
+      timeouts = [];
+    }
+
+    // Interactive button state togglers
+    function setInputsDisabled(disabled) {
+      passwordInput.disabled = disabled;
+      decryptBtn.disabled = disabled;
+      bruteBtn.disabled = disabled;
+      selectAllCheckbox.disabled = disabled;
+      document.querySelectorAll(".file-cb").forEach(cb => cb.disabled = disabled);
+
+      if (disabled) {
+        decryptBtn.classList.add("opacity-50", "cursor-not-allowed");
+        bruteBtn.classList.add("opacity-50", "cursor-not-allowed");
+        passwordInput.classList.add("opacity-50", "cursor-not-allowed");
+      } else {
+        decryptBtn.classList.remove("opacity-50", "cursor-not-allowed");
+        bruteBtn.classList.remove("opacity-50", "cursor-not-allowed");
+        passwordInput.classList.remove("opacity-50", "cursor-not-allowed");
+      }
+    }
+
+    // Generate random ATCG sequence of defined length
+    function generateRandomBases(length = 24) {
+      const bases = ["A", "T", "C", "G"];
+      let seq = "";
+      for (let i = 0; i < length; i++) {
+        seq += bases[Math.floor(Math.random() * 4)];
+      }
+      return seq;
+    }
+
+    // Sequential Extraction Sequence
+    function startSynthesis(password) {
+      if (isProcessing || isCrashed) return;
+      
+      const selectedFiles = getSelectedFiles();
+      if (selectedFiles.length === 0) {
+        clearLogs();
+        appendLog(`> ERROR: No target files selected for extraction. Check one or more files in the index table.`, "text-red-500 font-bold");
+        return;
+      }
+
+      isProcessing = true;
+      setInputsDisabled(true);
+      clearLogs();
+      clearTimeouts();
+
+      appendLog(`// INITIATING VAULT RETRIEVAL FOR ${selectedFiles.length} SELECTED TARGETS...`, "text-slate-400 font-bold");
+      poolStatusLabel.innerText = "RETRIEVING...";
+      poolStatusLabel.className = "text-yellow-500 font-bold animate-pulse text-sm";
+
+      let fileIdx = 0;
+
+      function processNextFile() {
+        if (fileIdx >= selectedFiles.length) {
+          // Finished all files
+          isProcessing = false;
+          setInputsDisabled(false);
+          
+          if (password.toUpperCase() === "FEYNMAN") {
+            poolStatusLabel.innerText = "SECURE";
+            poolStatusLabel.className = "text-emerald-500 font-bold animate-pulse glow-text-green text-sm";
+            activeKeyIndicator.innerText = "READY";
+            activeKeyIndicator.className = "text-red-500 font-bold";
+            appendLog(`<br>// RETRIEVAL PIPELINE COMPLETE. ALL TARGETS DECRYPTED.`, "text-emerald-400 font-bold text-sm glow-text-green");
+          } else {
+            poolStatusLabel.innerText = "SCRAMBLED";
+            poolStatusLabel.className = "text-red-500 font-bold animate-pulse glow-text-red text-sm";
+            activeKeyIndicator.innerText = "READY";
+            activeKeyIndicator.className = "text-red-500 font-bold";
+            appendLog(`<br>// RETRIEVAL PIPELINE TERMINATED WITH ERRORS.`, "text-red-500 font-bold text-sm glow-text-red");
+          }
+          return;
+        }
+
+        const currentFile = selectedFiles[fileIdx];
+        appendLog(`<br> [Target File ${fileIdx + 1}/${selectedFiles.length}]: ${currentFile.name}`, "text-cyan-400 font-semibold");
+        appendLog(`> Connecting to molecular synthesizer... [OK]`, "text-slate-400");
+
+        // 1. Key synthesis delay
+        const t1 = setTimeout(() => {
+          if (password.toUpperCase() === "FEYNMAN") {
+            appendLog(`> Synthesizing exact key...`, "text-yellow-500");
+            activeKeyIndicator.innerText = "EXACT_MATCH";
+            activeKeyIndicator.className = "text-emerald-500 font-bold";
+            dnaColor = "#10b981"; // emerald neon
+            complementColor = "#10b981";
+            animationSpeed = 0.08;
+          } else {
+            appendLog(`> Synthesizing key...`, "text-red-400");
+            activeKeyIndicator.innerText = "RANDOM_VECT";
+            activeKeyIndicator.className = "text-red-400 font-bold";
+            animationSpeed = 0.04;
+          }
+        }, 500);
+        timeouts.push(t1);
+
+        // 2. Drop Hook delay
+        const t2 = setTimeout(() => {
+          appendLog(`> Dropping hook into pool...`, "text-slate-400");
+        }, 1000);
+        timeouts.push(t2);
+
+        // 3. Bypassing/Binding delay
+        const t3 = setTimeout(() => {
+          if (password.toUpperCase() === "FEYNMAN") {
+            appendLog(`> Bypassing junk data... target locked.`, "text-emerald-500");
+          } else {
+            appendLog(`> Binding to random sequence...`, "text-red-400/80");
+          }
+        }, 1500);
+        timeouts.push(t3);
+
+        // 4. Decode & Verification
+        const t4 = setTimeout(() => {
+          const sequence = generateRandomBases(32);
+          appendLog(`> SEQ_READ: ${sequence}`, "text-slate-500");
+          
+          if (password.toUpperCase() === "FEYNMAN") {
+            appendLog(`> SUCCESS: ${currentFile.name} extracted and decrypted.`, "text-emerald-400 font-bold glow-text-green");
+          } else {
+            appendLog(`> ERROR: Decoded data matches Poa pratensis (Grass). Target file not found.`, "text-red-500 font-bold glow-text-red");
+          }
+
+          // Advance to next file after short delay
+          fileIdx++;
+          const tNext = setTimeout(processNextFile, 800);
+          timeouts.push(tNext);
+        }, 2100);
+        timeouts.push(t4);
+      }
+
+      processNextFile();
+    }
+
+    // Scenario C: Brute Force Hack
+    function triggerBruteForce() {
+      if (isProcessing || isCrashed) return;
+      isProcessing = true;
+      setInputsDisabled(true);
+      clearLogs();
+      clearTimeouts();
+
+      appendLog(`> INITIALIZING PARALLEL SEQUENCING DECRYPTION...`, "text-red-500 font-bold");
+      appendLog(`> RUNNING RAW SEQUENCER ON 99,999,999 STRANDS IN PARALLEL...`, "text-red-500/80");
+      
+      dnaColor = "#ef4444";
+      complementColor = "#b91c1c";
+      animationSpeed = 0.2; // spin ultra fast
+
+      // Start rapid text spamming interval
+      const tSpam = setInterval(() => {
+        const randBaseLine = `SEQ_READ_${Math.floor(Math.random() * 1000000)}: ${generateRandomBases(48)}`;
+        appendLog(randBaseLine, "text-red-600/60 text-[10px]");
+        
+        // Shake container occasionally during spam
+        if (Math.random() > 0.6) {
+          terminalContainer.classList.add("animate-shake");
+          setTimeout(() => terminalContainer.classList.remove("animate-shake"), 100);
+        }
+      }, 25);
+      
+      // Stop and overload after 3.5 seconds
+      const tHalt = setTimeout(() => {
+        clearInterval(tSpam);
+        isCrashed = true;
+        isProcessing = false;
+        
+        // Flash screen styling & enter overload state
+        terminalContainer.classList.remove("animate-shake");
+        terminalContainer.classList.add("border-red-500");
+        
+        poolStatusLabel.innerText = "SCRAMBLED";
+        poolStatusLabel.className = "text-red-600 font-bold animate-ping text-sm";
+        
+        activeKeyIndicator.innerText = "OVERFLOW";
+        activeKeyIndicator.className = "text-red-600 font-bold";
+        
+        headerStatusDot.className = "w-2.5 h-2.5 rounded-full bg-red-600 animate-ping";
+        headerStatusText.innerText = "SYSTEM FAILURE";
+        headerStatusText.className = "text-red-500";
+        
+        // Trigger dashboard shake effect
+        dashboardWrapper.classList.add("animate-shake");
+        setTimeout(() => dashboardWrapper.classList.remove("animate-shake"), 500);
+
+        appendLog(`<br> [!] BUFFER OVERFLOW DETECTED AT MEMORY ADDR: 0x7FFA89BEE2A <br>`, "text-red-600 font-bold");
+        appendLog(`> FATAL ERROR: MEMORY OVERLOAD. BIOLOGICAL HAYSTACK EXCEEDS COMPUTE CAPACITY.`, "text-red-500 font-extrabold text-sm glow-text-red animate-pulse");
+        
+        // Show reboot button
+        rebootBtn.classList.remove("hidden");
+      }, 3500);
+
+      timeouts.push(tHalt);
+    }
+
+    // Reboot sequence
+    function rebootSystem() {
+      if (!isCrashed) return;
+      rebootBtn.classList.add("hidden");
+      clearLogs();
+      clearTimeouts();
+      
+      appendLog(`> INITIATING COOLANT DISCHARGE AND SYSTEM REBOOT...`, "text-yellow-500 font-bold");
+      
+      // Reset colors and animation speed slowly during reboot
+      dnaColor = "#ef4444";
+      complementColor = "#10b981";
+      animationSpeed = 0.01;
+
+      const tReboot1 = setTimeout(() => {
+        appendLog(`> Flushing biological pool tray sector B-12...`, "text-slate-500");
+      }, 800);
+      timeouts.push(tReboot1);
+
+      const tReboot2 = setTimeout(() => {
+        appendLog(`> Re-calibrating laser sequencing detectors... [OK]`, "text-slate-500");
+      }, 1600);
+      timeouts.push(tReboot2);
+
+      const tReboot3 = setTimeout(() => {
+        // Reset full state to default secure state
+        isCrashed = false;
+        setInputsDisabled(false);
+        passwordInput.value = "";
+        
+        poolStatusLabel.innerText = "SECURE";
+        poolStatusLabel.className = "text-emerald-500 font-bold animate-pulse glow-text-green text-sm";
+        
+        activeKeyIndicator.innerText = "READY";
+        activeKeyIndicator.className = "text-red-500 font-bold";
+        
+        headerStatusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping";
+        headerStatusText.innerText = "LINK STABLE";
+        headerStatusText.className = "text-slate-300";
+        
+        dnaColor = "#10b981";
+        complementColor = "#ef4444";
+        animationSpeed = 0.02;
+        
+        // Uncheck all files
+        document.querySelectorAll(".file-cb").forEach(cb => cb.checked = false);
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.indeterminate = false;
+        updateButtonCount();
+
+        clearLogs();
+        appendLog(`// SYSTEM REBOOTED. SECURE PORTAL DEPLOYED.`, "text-emerald-500 font-bold");
+      }, 2500);
+      timeouts.push(tReboot3);
+    }
+
+    // Event Listeners
+    decryptBtn.addEventListener("click", () => {
+      startSynthesis(passwordInput.value.trim());
+    });
+
+    passwordInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        startSynthesis(passwordInput.value.trim());
+      }
+    });
+
+    bruteBtn.addEventListener("click", () => {
+      triggerBruteForce();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      if (isProcessing || isCrashed) return;
+      clearLogs();
+      appendLog(`// VAULT SECURE. TERMINAL ON STANDBY. SELECT TARGET FILES & ENTER PASSCODE.`, "text-slate-600");
+    });
+
+    rebootBtn.addEventListener("click", () => {
+      rebootSystem();
+    });
+
+    // Init script
+    renderFileTable();
+  </script>
+</body>
+
+</html>
